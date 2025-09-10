@@ -1,0 +1,912 @@
+<!-- WordPress-Ready Prompt Refiner Tool -->
+<div class="prompt-refiner">
+  <style>
+    .prompt-refiner {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      color: #374151;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .pr-container { padding: 40px 0; }
+    .pr-header { text-align: center; margin-bottom: 60px; }
+    .pr-title { font-size: 3rem; font-weight: 700; color: #1f2937; margin-bottom: 20px; }
+    .pr-subtitle { font-size: 1.25rem; color: #4b5563; margin-bottom: 15px; line-height: 1.7; }
+    .pr-description { font-size: 1.1rem; color: #6b7280; line-height: 1.6; }
+    
+    .pr-step { margin-bottom: 80px; }
+    .pr-step-header { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 40px; }
+    .pr-step-number { 
+      width: 40px; height: 40px; 
+      background: #3b82f6; color: white; 
+      border-radius: 50%; 
+      display: flex; align-items: center; justify-content: center; 
+      font-weight: 700; font-size: 1.1rem;
+    }
+    .pr-step-number.disabled { background: #d1d5db; color: #9ca3af; }
+    .pr-step-title { font-size: 2rem; font-weight: 700; color: #1f2937; }
+    .pr-step-title.disabled { color: #9ca3af; }
+    
+    .pr-models-section { margin-bottom: 60px; }
+    .pr-section-title { font-size: 1.5rem; font-weight: 600; color: #374151; text-align: center; margin-bottom: 30px; }
+    .pr-models-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+    
+    .pr-model-btn {
+      position: relative;
+      padding: 25px 20px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .pr-model-btn:hover { border-color: #d1d5db; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .pr-model-btn.selected { border-color: #3b82f6; background: #eff6ff; }
+    .pr-model-btn.visual.selected { border-color: #8b5cf6; background: #f3e8ff; }
+    
+    .pr-model-icon { width: 50px; height: 50px; margin: 0 auto 15px; background: #f3f4f6; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .pr-model-btn.selected .pr-model-icon { background: #dbeafe; }
+    .pr-model-btn.visual.selected .pr-model-icon { background: #e9d5ff; }
+    
+    .pr-model-name { font-weight: 600; font-size: 1.1rem; color: #1f2937; margin-bottom: 8px; }
+    .pr-tooltip { position: relative; display: inline-block; margin-left: 5px; }
+    .pr-tooltip-content {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: white;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      width: 250px;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+      z-index: 1000;
+      margin-bottom: 8px;
+    }
+    .pr-tooltip:hover .pr-tooltip-content { opacity: 1; visibility: visible; }
+    .pr-tooltip-content::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #1f2937;
+    }
+    
+    .pr-input-section { margin-bottom: 40px; }
+    .pr-textarea-wrapper { position: relative; }
+    .pr-textarea {
+      width: 100%;
+      padding: 20px 20px 50px 20px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 150px;
+      transition: border-color 0.2s;
+      box-sizing: border-box;
+    }
+    .pr-textarea:focus { outline: none; border-color: #3b82f6; }
+    .pr-textarea:disabled { background: #f9fafb; cursor: not-allowed; }
+    .pr-char-count { position: absolute; bottom: 15px; right: 15px; font-size: 0.9rem; color: #9ca3af; }
+    
+    .pr-generate-section { text-align: center; margin: 40px 0; }
+    .pr-generate-description { color: #6b7280; margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .pr-generate-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 18px 40px;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pr-generate-btn:hover:not(:disabled) { background: #2563eb; }
+    .pr-generate-btn:disabled { background: #d1d5db; cursor: not-allowed; }
+    
+    .pr-output-section { margin-top: 60px; }
+    .pr-output-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+    .pr-output-title { font-size: 1.5rem; font-weight: 600; color: #1f2937; }
+    .pr-format-badge { 
+      background: #dbeafe; color: #1e40af; 
+      padding: 6px 12px; border-radius: 20px; 
+      font-size: 0.9rem; font-weight: 500; 
+    }
+    .pr-format-badge.visual { background: #e9d5ff; color: #7c3aed; }
+    
+    .pr-structure-info { font-size: 0.9rem; color: #6b7280; margin-bottom: 15px; }
+    
+    .pr-copy-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+    .pr-copy-btn:hover { background: #e5e7eb; }
+    .pr-copy-btn.copied { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+    
+    .pr-code-block {
+      background: #1f2937;
+      color: #f9fafb;
+      padding: 30px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    
+    .pr-visual-output {
+      background: linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%);
+      border: 1px solid #e9d5ff;
+      padding: 30px;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      line-height: 1.6;
+      color: #374151;
+      white-space: pre-wrap;
+    }
+    
+    .pr-warning {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .pr-warning-title { font-weight: 600; color: #92400e; margin-bottom: 8px; }
+    .pr-warning-text { color: #92400e; font-size: 0.95rem; line-height: 1.5; }
+    
+    .pr-explanation {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 30px 0;
+    }
+    .pr-explanation-header {
+      padding: 25px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.2s;
+    }
+    .pr-explanation-header:hover { background: #dbeafe; }
+    .pr-explanation-content { padding: 0 25px 25px; }
+    .pr-explanation-text {
+      background: white;
+      padding: 25px;
+      border-radius: 8px;
+      border: 1px solid #dbeafe;
+      line-height: 1.6;
+      color: #374151;
+    }
+    
+    .pr-references-btn {
+      color: #2563eb;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 0.9rem;
+      margin-top: 15px;
+    }
+    .pr-references-content {
+      background: #f9fafb;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 15px;
+    }
+    .pr-references-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin-top: 15px; }
+    .pr-reference-item { font-size: 0.9rem; }
+    .pr-reference-name { font-weight: 600; color: #1f2937; margin-bottom: 5px; }
+    .pr-reference-format { color: #6b7280; margin-bottom: 5px; }
+    .pr-reference-link { color: #2563eb; text-decoration: none; font-size: 0.8rem; }
+    .pr-reference-link:hover { text-decoration: underline; }
+    
+    .pr-cta {
+      background: #f9fafb;
+      border-radius: 16px;
+      padding: 50px 30px;
+      text-align: center;
+      margin-top: 80px;
+    }
+    .pr-cta-title { font-size: 2rem; font-weight: 700; color: #1f2937; margin-bottom: 20px; }
+    .pr-cta-text { color: #6b7280; font-size: 1.1rem; margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .pr-cta-buttons { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    .pr-cta-btn {
+      padding: 15px 30px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .pr-cta-btn.primary { background: #3b82f6; color: white; border: none; }
+    .pr-cta-btn.primary:hover { background: #2563eb; }
+    .pr-cta-btn.secondary { background: white; color: #374151; border: 1px solid #d1d5db; }
+    .pr-cta-btn.secondary:hover { background: #f9fafb; }
+    
+    .pr-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid transparent;
+      border-top: 2px solid currentColor;
+      border-radius: 50%;
+      animation: pr-spin 1s linear infinite;
+    }
+    
+    @keyframes pr-spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    @media (max-width: 768px) {
+      .pr-title { font-size: 2.5rem; }
+      .pr-step-title { font-size: 1.5rem; }
+      .pr-models-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+      .pr-model-btn { padding: 20px 15px; }
+      .pr-output-header { flex-direction: column; align-items: flex-start; }
+      .pr-cta-buttons { flex-direction: column; align-items: center; }
+    }
+  </style>
+
+  <div class="pr-container">
+    <!-- Header -->
+    <div class="pr-header">
+      <h1 class="pr-title">
+        💡 Otimizador de Prompts para IA
+      </h1>
+      <p class="pr-subtitle">
+        Torne os seus pedidos mais eficazes com prompts adaptados aos principais modelos de Inteligência Artificial.
+        Esta ferramenta transforma automaticamente o seu texto em linguagem natural no formato estruturado preferido por cada modelo (ChatGPT, Claude, Gemini, Midjourney, etc.).
+      </p>
+      <p class="pr-description">
+        Ideal para profissionais que usam IA na criação de conteúdo, geração de vídeo, educação, consultoria ou SEO. 
+        Esta ferramenta torna os seus prompts mais inteligentes e eficazes — sem necessidade de código.
+      </p>
+    </div>
+
+    <!-- Step 1: Model Selection -->
+    <div class="pr-step">
+      <div class="pr-step-header">
+        <div class="pr-step-number">1</div>
+        <h2 class="pr-step-title">Escolha o Modelo de IA</h2>
+      </div>
+      
+      <!-- Text & Language Models -->
+      <div class="pr-models-section">
+        <h3 class="pr-section-title">Modelos de Texto e Linguagem</h3>
+        <div class="pr-models-grid" id="textModels">
+          <button class="pr-model-btn" data-model="ChatGPT">
+            <div class="pr-model-icon">🤖</div>
+            <div class="pr-model-name">
+              ChatGPT
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Otimizado com estrutura JSON para instruções claras e resultados consistentes</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn" data-model="GPT-5">
+            <div class="pr-model-icon">⭐</div>
+            <div class="pr-model-name">
+              GPT-5
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Abordagem híbrida que combina JSON com XML para capacidades avançadas de raciocínio</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn" data-model="Claude">
+            <div class="pr-model-icon">🧠</div>
+            <div class="pr-model-name">
+              Claude
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Usa tags XML para melhor análise de instruções complexas e processos multi-etapa</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn" data-model="Gemini">
+            <div class="pr-model-icon">✨</div>
+            <div class="pr-model-name">
+              Gemini
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Combina estrutura JSON com formatação Markdown para melhor compreensão</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn" data-model="Grok">
+            <div class="pr-model-icon">⚡</div>
+            <div class="pr-model-name">
+              Grok
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Prefere estruturas JSON simples e diretas alinhadas com o seu estilo conversacional</div>
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Visual & Video Models -->
+      <div class="pr-models-section">
+        <h3 class="pr-section-title">Modelos Visuais e de Vídeo</h3>
+        <div class="pr-models-grid" id="visualModels">
+          <button class="pr-model-btn visual" data-model="Midjourney">
+            <div class="pr-model-icon">🎨</div>
+            <div class="pr-model-name">
+              Midjourney
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Linguagem natural descritiva com ênfase em detalhes visuais e estilo artístico</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn visual" data-model="Sora">
+            <div class="pr-model-icon">🎬</div>
+            <div class="pr-model-name">
+              Sora
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Descrições cinematográficas detalhadas para geração de vídeo de alta qualidade</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn visual" data-model="Higgsfield">
+            <div class="pr-model-icon">👤</div>
+            <div class="pr-model-name">
+              Higgsfield
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Prompts especializados para criação de avatares e vídeos com personagens</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn visual" data-model="Veo3">
+            <div class="pr-model-icon">▶️</div>
+            <div class="pr-model-name">
+              Veo3
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Estrutura otimizada para geração de vídeo com controlo de movimento e estilo</div>
+              </span>
+            </div>
+          </button>
+          
+          <button class="pr-model-btn visual" data-model="Runway">
+            <div class="pr-model-icon">📹</div>
+            <div class="pr-model-name">
+              Runway
+              <span class="pr-tooltip">
+                ℹ️
+                <div class="pr-tooltip-content">Formato especializado para edição e geração de vídeo criativo</div>
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Prompt Input -->
+    <div class="pr-step">
+      <div class="pr-step-header">
+        <div class="pr-step-number disabled" id="step2Number">2</div>
+        <h2 class="pr-step-title disabled" id="step2Title">Escreva o Seu Pedido</h2>
+      </div>
+      
+      <div class="pr-input-section">
+        <div class="pr-textarea-wrapper">
+          <textarea 
+            id="promptInput" 
+            class="pr-textarea" 
+            placeholder="Primeiro, selecione um modelo de IA acima"
+            disabled
+            rows="6"
+          ></textarea>
+          <div class="pr-char-count" id="charCount">0 characters</div>
+        </div>
+      </div>
+
+      <div class="pr-generate-section">
+        <p class="pr-generate-description">
+          Esta ferramenta transforma o seu pedido num prompt estruturado usando as melhores práticas para o modelo de IA selecionado.
+        </p>
+        
+        <button id="generateBtn" class="pr-generate-btn" disabled>
+          <span id="generateText">Gerar Prompt Otimizado</span>
+          <span id="generateSpinner" class="pr-spinner" style="display: none;"></span>
+          <span id="generateArrow" style="display: inline;">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Output -->
+    <div class="pr-step pr-output-section" id="outputSection" style="display: none;">
+      <div class="pr-step-header">
+        <div class="pr-step-number" style="background: #10b981;">3</div>
+        <h2 class="pr-step-title">Prompt Otimizado</h2>
+        <button id="copyBtn" class="pr-copy-btn">
+          <span id="copyIcon">📋</span>
+          <span id="copyText">Copiar</span>
+        </button>
+      </div>
+      
+      <div class="pr-output-header">
+        <div class="pr-output-title" id="outputTitle">Otimizado para ChatGPT</div>
+        <span class="pr-format-badge" id="formatBadge">JSON</span>
+      </div>
+      
+      <div class="pr-structure-info" id="structureInfo">
+        🧬 Estrutura usada: JSON (formato preferido pelo ChatGPT)
+      </div>
+      
+      <div id="outputContent"></div>
+      
+      <div id="genericWarning" class="pr-warning" style="display: none;">
+        <div style="color: #f59e0b; font-size: 1.2rem;">⚠️</div>
+        <div>
+          <div class="pr-warning-title">Este prompt pode ser demasiado genérico</div>
+          <div class="pr-warning-text">
+            Considere adicionar mais contexto, público-alvo, tom de voz ou objetivos específicos para melhorar o resultado. 
+            Prompts mais detalhados geram respostas mais úteis e precisas.
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-explanation">
+        <div class="pr-explanation-header" id="explanationToggle">
+          <div style="display: flex; align-items: center; gap: 15px;">
+            <div style="background: #dbeafe; padding: 10px; border-radius: 8px;">ℹ️</div>
+            <h3 style="font-size: 1.2rem; font-weight: 600; color: #1e40af;">
+              Porque é que este formato funciona melhor
+            </h3>
+          </div>
+          <span id="explanationChevron">▼</span>
+        </div>
+        
+        <div id="explanationContent" style="display: none;">
+          <div class="pr-explanation-content">
+            <div class="pr-explanation-text" id="explanationText">
+              Este prompt usa um formato JSON estruturado com campos "instructions", "input" e "output_format". 
+              Esta estrutura alinha-se com o protocolo de saída estruturada da OpenAI, ajudando o modelo a responder 
+              de forma mais consistente e a interpretar a intenção com maior precisão.
+            </div>
+            
+            <button class="pr-references-btn" id="referencesToggle">
+              🔗 Ver referências oficiais
+            </button>
+            
+            <div id="referencesContent" class="pr-references-content" style="display: none;">
+              <h4 style="font-weight: 600; color: #1f2937; margin-bottom: 15px;">
+                📚 Fontes Oficiais – Estruturas de Prompt por Modelo de IA
+              </h4>
+              <div class="pr-references-grid">
+                <div class="pr-reference-item">
+                  <div class="pr-reference-name">🔸 Claude (Anthropic)</div>
+                  <div class="pr-reference-format">Prefere: XML Tags</div>
+                  <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags" 
+                     target="_blank" class="pr-reference-link">
+                    docs.anthropic.com/prompt-engineering/use-xml-tags
+                  </a>
+                </div>
+                
+                <div class="pr-reference-item">
+                  <div class="pr-reference-name">⚫ ChatGPT (OpenAI)</div>
+                  <div class="pr-reference-format">Prefere: JSON Estruturado</div>
+                  <a href="https://platform.openai.com/docs/guides/structured-outputs" 
+                     target="_blank" class="pr-reference-link">
+                    platform.openai.com/docs/guides/structured-outputs
+                  </a>
+                </div>
+                
+                <div class="pr-reference-item">
+                  <div class="pr-reference-name">🟡 GPT-5 (OpenAI)</div>
+                  <div class="pr-reference-format">Prefere: JSON + XML híbrido</div>
+                  <a href="https://cookbook.openai.com/examples/gpt-5/gpt-5_prompting_guide" 
+                     target="_blank" class="pr-reference-link">
+                    cookbook.openai.com/examples/gpt-5
+                  </a>
+                </div>
+                
+                <div class="pr-reference-item">
+                  <div class="pr-reference-name">🌈 Gemini (Google)</div>
+                  <div class="pr-reference-format">Prefere: JSON + Markdown</div>
+                  <a href="https://ai.google.dev/gemini-api/docs/structured-output" 
+                     target="_blank" class="pr-reference-link">
+                    ai.google.dev/gemini-api/docs/structured-output
+                  </a>
+                </div>
+                
+                <div class="pr-reference-item">
+                  <div class="pr-reference-name">⚪ Grok (xAI)</div>
+                  <div class="pr-reference-format">Prefere: JSON simples (flat)</div>
+                  <a href="https://docs.x.ai/docs/guides/structured-outputs" 
+                     target="_blank" class="pr-reference-link">
+                    docs.x.ai/docs/guides/structured-outputs
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA Section -->
+    <div class="pr-cta">
+      <h3 class="pr-cta-title">Quer dominar a escrita de prompts em IA?</h3>
+      <p class="pr-cta-text">
+        Obtenha o nosso guia completo com técnicas avançadas, exemplos reais e melhores práticas para cada modelo de IA.
+      </p>
+      <div class="pr-cta-buttons">
+        <button class="pr-cta-btn primary">Descarregar Guia de Prompts</button>
+        <button class="pr-cta-btn secondary">Subscrever a Newsletter</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      let selectedModel = null;
+      let isGenerating = false;
+      
+      const placeholders = {
+        'ChatGPT': 'Exemplo: Explica computação quântica em termos simples para uma criança de 12 anos',
+        'Claude': 'Exemplo: Escreve um email profissional para declinar educadamente uma oferta de emprego',
+        'Gemini': 'Exemplo: Cria um guia passo-a-passo para fazer pão de massa madre',
+        'Grok': 'Exemplo: Resume os principais benefícios das energias renováveis',
+        'GPT-5': 'Exemplo: Analisa os prós e contras do trabalho remoto para a produtividade',
+        'Midjourney': 'Exemplo: Um gato futurista com armadura neon, plano fechado, iluminação dramática',
+        'Sora': 'Exemplo: Uma bailarina a dançar numa sala vazia com luz natural suave',
+        'Higgsfield': 'Exemplo: Empresário confiante a apresentar resultados numa sala de reuniões moderna',
+        'Veo3': 'Exemplo: Drone a sobrevoar uma praia tropical ao nascer do sol',
+        'Runway': 'Exemplo: Transformar uma fotografia de rua numa cena com movimento e vida'
+      };
+
+      const explanations = {
+        'ChatGPT': 'Este prompt usa um formato JSON estruturado com campos "instructions", "input" e "output_format". Esta estrutura alinha-se com o protocolo de saída estruturada da OpenAI, ajudando o modelo a responder de forma mais consistente e a interpretar a intenção com maior precisão.',
+        'Claude': 'Este formato utiliza tags XML semânticas que o Claude consegue analisar de forma mais eficaz. As tags <input>, <instruction> e <output_format> criam uma hierarquia clara que melhora a compreensão do contexto e das instruções específicas.',
+        'Gemini': 'O Gemini beneficia de uma estrutura híbrida que combina JSON com formatação Markdown. Os cabeçalhos ## Task e ## Requirements criam uma organização visual que o modelo consegue processar de forma mais eficiente, resultando em respostas mais estruturadas.',
+        'Grok': 'O Grok prefere estruturas JSON simples e diretas sem aninhamento complexo. Esta abordagem "flat" alinha-se com a filosofia direta do modelo, evitando confusão e garantindo interpretação clara das instruções.',
+        'GPT-5': 'Este formato híbrido combina a estrutura JSON com elementos XML incorporados. Esta abordagem maximiza as capacidades avançadas do GPT-5, permitindo tanto estruturação clara quanto flexibilidade semântica para tarefas complexas.',
+        'Midjourney': 'O Midjourney funciona melhor com descrições visuais ricas e detalhadas que incluem elementos específicos como sujeito, ambiente, estilo, tipo de câmara e iluminação. Os parâmetros técnicos (--ar, --style, --quality) otimizam ainda mais o resultado.',
+        'Sora': 'O Sora requer uma estrutura que separa claramente Cena, Movimento e Atmosfera. Esta organização ajuda o modelo a compreender não apenas o que mostrar, mas como a câmara se deve mover e que mood criar, resultando em vídeos mais cinematográficos.',
+        'Higgsfield': 'O Higgsfield especializa-se em vídeos com personagens, pelo que o formato foca na descrição detalhada do Personagem, ângulos de Câmara e Estilo visual. Esta estrutura garante que o avatar gerado tenha a aparência e comportamento desejados.',
+        'Veo3': 'O Veo3 otimiza para geração de vídeo usando linguagem natural combinada com descrições técnicas de cinematografia. A especificação de planos, iluminação e transições ajuda o modelo a criar vídeos com qualidade profissional.',
+        'Runway': 'O Runway foca em edição e geração de vídeo criativo, beneficiando de descrições que incluem não apenas a cena, mas também especificações de pós-produção como correção de cor e efeitos visuais para um resultado mais polido.'
+      };
+
+      function transformPrompt(input, model) {
+        const cleanInput = input.trim();
+        
+        switch (model) {
+          case 'ChatGPT':
+            return JSON.stringify({
+              "instructions": "Act as an expert assistant specialized in helping with the following request.",
+              "input": cleanInput,
+              "output_format": "Return the response in a clear, structured format with proper explanations and examples when relevant."
+            }, null, 2);
+
+          case 'Claude':
+            return `<input>${cleanInput}</input>
+<instruction>Answer in a formal and structured way, providing comprehensive information with clear explanations</instruction>
+<output_format>Text with bullet points and clear sections when appropriate</output_format>`;
+
+          case 'Gemini':
+            return `## Task
+${cleanInput}
+
+## Requirements
+- Use Markdown formatting for better readability
+- Be clear and concise in your explanations
+- Provide practical examples when relevant
+- Structure the response with appropriate headings and bullet points`;
+
+          case 'Grok':
+            return JSON.stringify({
+              "task": cleanInput,
+              "details": "Use simple structure. Provide direct and helpful response. One task only."
+            }, null, 2);
+
+          case 'GPT-5':
+            return JSON.stringify({
+              "query": `<input>${cleanInput}</input>`,
+              "meta": {
+                "goal": "Well-structured answer with comprehensive analysis",
+                "style": "Precise and reliable with practical insights"
+              }
+            }, null, 2);
+
+          case 'Midjourney':
+            const visualElements = [
+              "highly detailed", "professional photography", "stunning composition",
+              "perfect lighting", "ultra-realistic", "masterpiece quality", 
+              "cinematic", "award-winning", "photorealistic"
+            ];
+            
+            const selectedElements = visualElements.sort(() => 0.5 - Math.random()).slice(0, 3);
+            
+            return `${cleanInput}, ${selectedElements.join(", ")}, 8K resolution, professional camera, cinematic lighting, detailed composition
+
+--ar 16:9 --style raw --quality 2`;
+
+          case 'Sora':
+            return `Scene: ${cleanInput}
+Motion: Smooth camera movement with natural transitions, subtle depth of field
+Mood: Cinematic atmosphere with professional lighting and composition
+
+Duration: 30-60 seconds
+Quality: 4K, high definition
+Style: Realistic with cinematic qualities`;
+
+          case 'Higgsfield':
+            return `Character: Professional presenter delivering the following content: "${cleanInput}"
+Camera: Medium shot with slight zoom, maintaining eye contact
+Style: Clean, professional background with soft lighting and modern aesthetic
+Duration: 30-45 seconds
+Quality: HD, crisp and clear`;
+
+          case 'Veo3':
+            return `${cleanInput}
+
+Shot Description: Cinematic approach with smooth camera movements and professional framing
+Lighting: Natural, well-balanced lighting with atmospheric depth
+Transitions: Soft, seamless transitions between scenes
+Quality: 4K resolution with high detail and clarity`;
+
+          case 'Runway':
+            return `${cleanInput}
+
+Shot Description: Creative cinematography with dynamic movement and artistic framing
+Atmosphere: Professional lighting with mood-appropriate ambiance
+Style: Modern, polished aesthetic with smooth transitions
+Post-Production: Color grading and effects to enhance visual impact`;
+
+          default:
+            return cleanInput;
+        }
+      }
+
+      function detectGenericPrompt(prompt) {
+        const genericTerms = [
+          'briefing de marketing',
+          'escrever um email',
+          'vídeo para redes sociais',
+          'criar conteúdo',
+          'fazer um texto',
+          'escrever algo',
+          'criar um vídeo',
+          'fazer uma imagem',
+          'ajuda com',
+          'preciso de',
+          'quero fazer'
+        ];
+        
+        const lowercasePrompt = prompt.toLowerCase().trim();
+        return genericTerms.some(term => lowercasePrompt.includes(term)) || 
+               lowercasePrompt.split(' ').length < 4;
+      }
+
+      function getFormatLabel(model) {
+        const visualModels = ['Midjourney', 'Sora', 'Higgsfield', 'Veo3', 'Runway'];
+        if (visualModels.includes(model)) {
+          return 'Prompt Melhorado';
+        }
+        
+        switch (model) {
+          case 'Claude': return 'XML';
+          case 'ChatGPT':
+          case 'GPT-5':
+          case 'Gemini':
+          case 'Grok': return 'JSON';
+          default: return 'Formatado';
+        }
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.pr-model-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const model = this.dataset.model;
+          
+          // Remove previous selection
+          document.querySelectorAll('.pr-model-btn').forEach(b => b.classList.remove('selected'));
+          
+          // Add selection to clicked button
+          this.classList.add('selected');
+          
+          selectedModel = model;
+          
+          // Enable step 2
+          const step2Number = document.getElementById('step2Number');
+          const step2Title = document.getElementById('step2Title');
+          const promptInput = document.getElementById('promptInput');
+          
+          step2Number.classList.remove('disabled');
+          step2Title.classList.remove('disabled');
+          promptInput.disabled = false;
+          promptInput.placeholder = placeholders[model];
+          
+          // Update generate button state
+          updateGenerateButton();
+        });
+      });
+
+      const promptInput = document.getElementById('promptInput');
+      const charCount = document.getElementById('charCount');
+      
+      promptInput.addEventListener('input', function() {
+        charCount.textContent = `${this.value.length} characters`;
+        updateGenerateButton();
+      });
+
+      function updateGenerateButton() {
+        const generateBtn = document.getElementById('generateBtn');
+        const canGenerate = selectedModel && promptInput.value.trim() && !isGenerating;
+        generateBtn.disabled = !canGenerate;
+      }
+
+      document.getElementById('generateBtn').addEventListener('click', async function() {
+        if (!selectedModel || !promptInput.value.trim() || isGenerating) return;
+        
+        isGenerating = true;
+        
+        // Update button state
+        const generateText = document.getElementById('generateText');
+        const generateSpinner = document.getElementById('generateSpinner');
+        const generateArrow = document.getElementById('generateArrow');
+        
+        generateText.textContent = 'A gerar...';
+        generateSpinner.style.display = 'inline-block';
+        generateArrow.style.display = 'none';
+        this.disabled = true;
+        
+        // Check for generic prompts
+        const isGeneric = detectGenericPrompt(promptInput.value);
+        
+        // Simulate processing delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Transform prompt
+        const transformed = transformPrompt(promptInput.value, selectedModel);
+        
+        // Show output section
+        const outputSection = document.getElementById('outputSection');
+        outputSection.style.display = 'block';
+        
+        // Update output content
+        const outputTitle = document.getElementById('outputTitle');
+        const formatBadge = document.getElementById('formatBadge');
+        const structureInfo = document.getElementById('structureInfo');
+        const outputContent = document.getElementById('outputContent');
+        const explanationText = document.getElementById('explanationText');
+        const genericWarning = document.getElementById('genericWarning');
+        
+        outputTitle.textContent = `Otimizado para ${selectedModel}`;
+        
+        const formatLabel = getFormatLabel(selectedModel);
+        formatBadge.textContent = formatLabel;
+        
+        const isVisual = ['Midjourney', 'Sora', 'Higgsfield', 'Veo3', 'Runway'].includes(selectedModel);
+        
+        if (isVisual) {
+          formatBadge.classList.add('visual');
+        } else {
+          formatBadge.classList.remove('visual');
+        }
+        
+        structureInfo.textContent = `🧬 Estrutura usada: ${formatLabel} (formato preferido pelo ${selectedModel})`;
+        
+        if (isVisual) {
+          outputContent.innerHTML = `<div class="pr-visual-output">${transformed}</div>`;
+        } else {
+          outputContent.innerHTML = `<div class="pr-code-block">${transformed}</div>`;
+        }
+        
+        explanationText.textContent = explanations[selectedModel];
+        
+        // Show/hide generic warning
+        genericWarning.style.display = isGeneric ? 'block' : 'none';
+        
+        // Reset button state
+        generateText.textContent = 'Gerar Prompt Otimizado';
+        generateSpinner.style.display = 'none';
+        generateArrow.style.display = 'inline';
+        isGenerating = false;
+        updateGenerateButton();
+        
+        // Scroll to output
+        outputSection.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Copy functionality
+      document.getElementById('copyBtn').addEventListener('click', async function() {
+        const outputContent = document.querySelector('#outputContent .pr-code-block, #outputContent .pr-visual-output');
+        if (!outputContent) return;
+        
+        try {
+          await navigator.clipboard.writeText(outputContent.textContent);
+          
+          const copyIcon = document.getElementById('copyIcon');
+          const copyText = document.getElementById('copyText');
+          
+          this.classList.add('copied');
+          copyIcon.textContent = '✅';
+          copyText.textContent = 'Prompt copiado com sucesso!';
+          
+          setTimeout(() => {
+            this.classList.remove('copied');
+            copyIcon.textContent = '📋';
+            copyText.textContent = 'Copiar';
+          }, 2000);
+        } catch (err) {
+          console.error('Failed to copy text: ', err);
+        }
+      });
+
+      // Explanation toggle
+      document.getElementById('explanationToggle').addEventListener('click', function() {
+        const content = document.getElementById('explanationContent');
+        const chevron = document.getElementById('explanationChevron');
+        
+        if (content.style.display === 'none') {
+          content.style.display = 'block';
+          chevron.textContent = '▲';
+        } else {
+          content.style.display = 'none';
+          chevron.textContent = '▼';
+        }
+      });
+
+      // References toggle
+      document.getElementById('referencesToggle').addEventListener('click', function() {
+        const content = document.getElementById('referencesContent');
+        
+        if (content.style.display === 'none') {
+          content.style.display = 'block';
+          this.textContent = '🔗 Ocultar referências oficiais';
+        } else {
+          content.style.display = 'none';
+          this.textContent = '🔗 Ver referências oficiais';
+        }
+      });
+    })();
+  </script>
+</div>
